@@ -1744,7 +1744,7 @@ void GraphicsDisplay::updatePartInScene(const componentUiData &componentUi, cons
 		}
 		else
 		{
-			QPixmap newPix = asset.imgOutlinePath;
+			QPixmap newPix = composeAssetAsIs(asset);
 			setNewPixmapAndPos(newPix);
 		}
 	}
@@ -1762,7 +1762,7 @@ void GraphicsDisplay::updatePartInScene(const componentUiData &componentUi, cons
 		}
 		else
 		{
-			QPixmap newPix = asset.imgOutlinePath;
+			QPixmap newPix = composeAssetAsIs(asset);
 			setNewPixmapAndPos(newPix);
 		}
 	}

@@ -220,9 +220,9 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 		2, // Display order in scene (higher numbers overlap lower numbers)
 		"Eyes",
 		"#aaaa7f",
-		ColorSetType::FILL_WITH_OUTLINE,
+		ColorSetType::NONE,
 		true, // SWAP BTN: Flag for whether part is expected to display btn
-		true, // PICK COLOR BTN: Flag for whether part is expected to display btn
+		false, // PICK COLOR BTN: Flag for whether part is expected to display btn
 		"QPushButton{background: #FFFFFF; border: none; image: url(%1);}"
 		"QPushButton:hover:!pressed{background: #F8F1E6; border: none; image: url(%2);}"
 		"QPushButton:hover:pressed{background: #F8F1E6; border: none; image: url(%3);}",
@@ -253,9 +253,9 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 		3, // Display order in scene (higher numbers overlap lower numbers)
 		"Lips",
 		"#555500",
-		ColorSetType::FILL_WITH_OUTLINE,
+		ColorSetType::NONE,
 		true, // SWAP BTN: Flag for whether part is expected to display btn
-		true, // PICK COLOR BTN: Flag for whether part is expected to display btn
+		false, // PICK COLOR BTN: Flag for whether part is expected to display btn
 		"QPushButton{background: #FFFFFF; border: none; image: url(%1);}"
 		"QPushButton:hover:!pressed{background: #F8F1E6; border: none; image: url(%2);}"
 		"QPushButton:hover:pressed{background: #F8F1E6; border: none; image: url(%3);}",
@@ -619,9 +619,9 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 		2, // Display order in scene (higher numbers overlap lower numbers)
 		"Eyes",
 		"#aaaa7f",
-		ColorSetType::FILL_WITH_OUTLINE,
+		ColorSetType::NONE,
 		true, // SWAP BTN: Flag for whether part is expected to display btn
-		true, // PICK COLOR BTN: Flag for whether part is expected to display btn
+		false, // PICK COLOR BTN: Flag for whether part is expected to display btn
 		"QPushButton{background: #FFFFFF; border: none; image: url(%1);}"
 		"QPushButton:hover:!pressed{background: #F8F1E6; border: none; image: url(%2);}"
 		"QPushButton:hover:pressed{background: #F8F1E6; border: none; image: url(%3);}",
@@ -652,9 +652,9 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 		3, // Display order in scene (higher numbers overlap lower numbers)
 		"Lips",
 		"#555500",
-		ColorSetType::FILL_WITH_OUTLINE,
+		ColorSetType::NONE,
 		true, // SWAP BTN: Flag for whether part is expected to display btn
-		true, // PICK COLOR BTN: Flag for whether part is expected to display btn
+		false, // PICK COLOR BTN: Flag for whether part is expected to display btn
 		"QPushButton{background: #FFFFFF; border: none; image: url(%1);}"
 		"QPushButton:hover:!pressed{background: #F8F1E6; border: none; image: url(%2);}"
 		"QPushButton:hover:pressed{background: #F8F1E6; border: none; image: url(%3);}",
