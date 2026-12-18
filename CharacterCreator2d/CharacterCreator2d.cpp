@@ -75,7 +75,7 @@ CharacterCreator2d::CharacterCreator2d(QWidget *parent)
 
 void CharacterCreator2d::closeEvent(QCloseEvent *event)
 {
-	if (display.get()->fileSaveModifCheck())
+	if (display.get()->layoutConfirmLeave() && display.get()->fileSaveModifCheck())
 	{
 		event->accept();
 	}

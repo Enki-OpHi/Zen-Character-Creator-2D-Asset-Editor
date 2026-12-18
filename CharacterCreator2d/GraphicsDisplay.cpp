@@ -13,6 +13,24 @@ This file is part of Zen Character Creator 2D.
 */
 
 #include "GraphicsDisplay.h"
+#include <QDebug>
+#include <QFile>
+#include <QFileInfo>
+#include <QTextStream>
+
+// Reads the size saved next to an asset (scale.zen2dscale). Missing/invalid file = 1.0.
+static qreal readAssetScale(const QString &assetFolderPath)
+{
+	QFile f(assetFolderPath + "/scale.zen2dscale");
+	if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+		return 1.0;
+	const QString line = QTextStream(&f).readLine().trimmed();
+	if (!line.startsWith("scale="))
+		return 1.0;
+	bool ok = false;
+	const qreal s = line.mid(6).toDouble(&ok);
+	return (ok && s > 0.01 && s < 50.0) ? s : 1.0;
+}
 
 GraphicsDisplay::GraphicsDisplay(QWidget* parent, int width, int height)
 	: QGraphicsView(parent)
@@ -237,6 +255,7 @@ GraphicsDisplay::GraphicsDisplay(QWidget* parent, int width, int height)
 					// so that if exe moves, character saves can still be loaded correctly in relation to loaded assets.
 					for (const auto& assetFolderPath : assetFolderPathList)
 					{
+						auto emplacedAsset =
 						speciesMap.at(species.first).genderMap.at(gender.first).poseMap.at(pose.first)
 							.componentMap.at(componentSettings.first).assetsMap.try_emplace
 							(
@@ -252,6 +271,7 @@ GraphicsDisplay::GraphicsDisplay(QWidget* parent, int width, int height)
 									getRelativePos(assetFolderPath + "/pos.zen2dpos")
 								}
 						);
+						emplacedAsset.first->second.scale = readAssetScale(assetFolderPath);
 						//qDebug() << assetFolderPath;
 
 						QString multicolorPath = assetFolderPath + "/multicolor";
@@ -369,6 +389,17 @@ GraphicsDisplay::GraphicsDisplay(QWidget* parent, int width, int height)
 							currentAsset.animation.get()->setEasingCurve(easingCurve);
 						}
 					}
+                    {
+					 auto& comp = speciesMap.at(species.first).genderMap.at(gender.first)
+					 	.poseMap.at(pose.first).componentMap.at(componentSettings.first);
+					 if (comp.displayedAssetKey.isEmpty() && !comp.assetsMap.empty())
+					 {
+					 	if (comp.assetsMap.count(QStringLiteral("none")) > 0)
+					 		comp.displayedAssetKey = QStringLiteral("none");
+					 	else
+					 		comp.displayedAssetKey = comp.assetsMap.begin()->first;
+				  	 }
+                    }
 				}
 			}
 		}
@@ -912,7 +943,9 @@ GraphicsDisplay::GraphicsDisplay(QWidget* parent, int width, int height)
 										});
 									}
 
-									setChosen(false, component.second.assetsMap.at(component.second.displayedAssetKey));
+									auto prevIt = component.second.assetsMap.find(component.second.displayedAssetKey);
+									if (prevIt != component.second.assetsMap.end())
+										setChosen(false, prevIt->second);
 
 									component.second.displayedAssetKey = asset.first;
 
@@ -1034,6 +1067,8 @@ GraphicsDisplay::GraphicsDisplay(QWidget* parent, int width, int height)
 	colorChangeSettingsMenu.get()->addAction(actionColorChangeSettingsApplyToAllOnPicker.get());
 	colorChangeSettingsMenu.get()->addAction(actionColorChangeSettingsDontApplyToAllOnPicker.get());
 
+	setupLayoutEditor();
+
 	// Template load should be last init operation in graphics display,
 	// because it requires assets/parts to be ready (it acts identically to loading a saved character).
 	loadDefaultCharacterFromTemplate();
@@ -1076,22 +1111,31 @@ void GraphicsDisplay::contextMenuEvent(QContextMenuEvent *event)
 	contextMenu.get()->exec(event->globalPos());
 }
 
-void GraphicsDisplay::resizeEvent(QResizeEvent *event)
+void GraphicsDisplay::resizeEvent(QResizeEvent* event)
 {
 	setBackgroundImage(backgroundImage);
+
 	for (auto& component : poseCurrentSecond().componentMap)
 	{
-		auto& assetInScene = component.second.assetsMap.at(component.second.displayedAssetKey);
-		speciesCurrentSecond().componentUiMap.at(component.first).item.get()->setPos
+		auto assetIt = component.second.assetsMap.find(component.second.displayedAssetKey);
+		if (assetIt == component.second.assetsMap.end())
+		{
+			qWarning() << "resizeEvent: asset not found" << component.second.displayedAssetKey
+				<< "in component" << static_cast<int>(component.first);
+			continue;
+		}
+		auto& assetInScene = assetIt->second;
+
+		auto* item = speciesCurrentSecond().componentUiMap.at(component.first).item.get();
+		item->setPos
 		(
 			((this->size().width() - characterFrameSize.width()) / 2) + assetInScene.relativePos.x(),
 			((this->size().height() - characterFrameSize.height()) / 2) + assetInScene.relativePos.y()
 		);
-
+		applyAssetTransform(item, assetInScene);
 	}
 	QWidget::resizeEvent(event);
 }
-
 // private:
 
 QString GraphicsDisplay::extractSubstringInbetweenQt(const QString strBegin, const QString strEnd, const QString &strExtractFrom)
@@ -1243,8 +1287,8 @@ QString GraphicsDisplay::getPathIfExistsAnimation(const QString &assetAnimationP
 
 const QPoint GraphicsDisplay::getRelativePos(const QString &posPath)
 {
-	int x;
-	int y;
+	int x = 0; // Initialized: a pos file missing x= or y= used to read uninitialized memory.
+	int y = 0;
 	QFile fileRead(posPath);
 	if (fileRead.open(QIODevice::ReadOnly))
 	{
@@ -1263,6 +1307,360 @@ const QPoint GraphicsDisplay::getRelativePos(const QString &posPath)
 	return QPoint(0, 0);
 }
 
+void GraphicsDisplay::applyAssetTransform(QGraphicsItem *item, const assetsData &asset)
+{
+	// Scale from the center of the image. Call after setPixmap()/setPos().
+	item->setTransformOriginPoint(item->boundingRect().center());
+	item->setScale(asset.scale);
+}
+
+void GraphicsDisplay::setupLayoutEditor()
+{
+	layoutEditor = new LayoutEditor(this); // F2 toggles edit mode
+
+	// Only the character's component items can be moved/scaled (not the background).
+	layoutEditor->isEditable = [this](QGraphicsItem *item)
+	{
+		for (auto& cu : speciesCurrentSecond().componentUiMap)
+			if (static_cast<QGraphicsItem*>(cu.second.item.get()) == item)
+				return true;
+		return false;
+	};
+
+	// Text shown next to the selection frame.
+	layoutEditor->labelFor = [this](QGraphicsItem *item) -> QString
+	{
+		for (auto& cu : speciesCurrentSecond().componentUiMap)
+		{
+			if (static_cast<QGraphicsItem*>(cu.second.item.get()) != item)
+				continue;
+			auto& comp = poseCurrentSecond().componentMap.at(cu.first);
+			auto it = comp.assetsMap.find(comp.displayedAssetKey);
+			if (it == comp.assetsMap.end())
+				break;
+			return QString("%1 / %2   x=%3  y=%4  scale %5%")
+				.arg(cu.second.settings.assetStr, comp.displayedAssetKey)
+				.arg(it->second.relativePos.x())
+				.arg(it->second.relativePos.y())
+				.arg(qRound(it->second.scale * 100));
+		}
+		return QString();
+	};
+
+	layoutEditor->onItemEdited = [this](QGraphicsItem *item) { onLayoutItemEdited(item); };
+	layoutEditor->onSaveRequested = [this]() { saveLayoutEdits(); };
+	layoutEditor->onGestureBegin = [this](QGraphicsItem *item) { onLayoutGestureBegin(item); };
+	layoutEditor->onGestureEnd = [this](QGraphicsItem *item, bool mergeable) { onLayoutGestureEnd(item, mergeable); };
+	layoutEditor->onUndoRequested = [this]() { layoutUndo(); };
+	layoutEditor->onRedoRequested = [this]() { layoutRedo(); };
+	layoutEditor->hasUnsavedChanges = [this]() { return layoutHasUnsaved(); };
+	layoutEditor->canLeaveEditMode = [this]() { return layoutConfirmLeave(); };
+}
+
+// Converts the item's scene position back to relativePos (inverse of resizeEvent's calculation).
+void GraphicsDisplay::onLayoutItemEdited(QGraphicsItem *edited)
+{
+	for (auto& cu : speciesCurrentSecond().componentUiMap)
+	{
+		if (static_cast<QGraphicsItem*>(cu.second.item.get()) != edited)
+			continue;
+		auto& comp = poseCurrentSecond().componentMap.at(cu.first);
+		auto it = comp.assetsMap.find(comp.displayedAssetKey);
+		if (it == comp.assetsMap.end())
+			return;
+
+		// Same integer math as resizeEvent/updatePartInScene, reversed.
+		const int originX = (this->size().width() - characterFrameSize.width()) / 2;
+		const int originY = (this->size().height() - characterFrameSize.height()) / 2;
+		it->second.relativePos = QPoint(qRound(edited->pos().x()) - originX,
+		                                qRound(edited->pos().y()) - originY);
+		it->second.scale = edited->scale();
+		it->second.layoutDirty = true;
+		return;
+	}
+}
+
+// Writes pos.zen2dpos (x= / y=) and, if size != 1, scale.zen2dscale next to every edited asset.
+// Before overwriting pos.zen2dpos a pos.zen2dpos.bak copy is kept (first time only).
+void GraphicsDisplay::saveLayoutEdits()
+{
+	int saved = 0;
+	for (auto& sp : speciesMap)
+	for (auto& ge : sp.second.genderMap)
+	for (auto& po : ge.second.poseMap)
+	for (auto& co : po.second.componentMap)
+	for (auto& as : co.second.assetsMap)
+	{
+		assetsData& asset = as.second;
+		if (!asset.layoutDirty)
+			continue;
+
+		const QString anyImage = !asset.imgFillPath.isEmpty() ? asset.imgFillPath : asset.imgOutlinePath;
+		if (anyImage.isEmpty())
+			continue;
+		const QString dir = QFileInfo(anyImage).absolutePath();
+
+		const QString posPath = dir + "/pos.zen2dpos";
+		if (QFile::exists(posPath))
+			QFile::copy(posPath, posPath + ".bak"); // does not overwrite an older .bak
+		QFile posFile(posPath);
+		if (!posFile.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+		{
+			qWarning() << "Could not write" << posPath;
+			continue;
+		}
+		QTextStream(&posFile) << "x=" << asset.relativePos.x() << "\ny=" << asset.relativePos.y() << "\n";
+		posFile.close();
+
+		const QString scalePath = dir + "/scale.zen2dscale";
+		if (qAbs(asset.scale - 1.0) < 1e-4)
+			QFile::remove(scalePath);
+		else
+		{
+			QFile scaleFile(scalePath);
+			if (scaleFile.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+				QTextStream(&scaleFile) << "scale=" << QString::number(asset.scale, 'f', 4) << "\n";
+		}
+
+		asset.layoutDirty = false;
+		++saved;
+	}
+	if (layoutEditor)
+		layoutEditor->showMessage(QString("Saved: %1 asset(s)").arg(saved));
+}
+
+bool GraphicsDisplay::layoutFindComponent(QGraphicsItem *item, ComponentType &out)
+{
+	for (auto& cu : speciesCurrentSecond().componentUiMap)
+	{
+		if (static_cast<QGraphicsItem*>(cu.second.item.get()) == item)
+		{
+			out = cu.first;
+			return true;
+		}
+	}
+	return false;
+}
+
+// Puts the component's item where its displayed asset says (position + size).
+void GraphicsDisplay::layoutPlaceItem(ComponentType component)
+{
+	auto& comp = poseCurrentSecond().componentMap.at(component);
+	auto it = comp.assetsMap.find(comp.displayedAssetKey);
+	if (it == comp.assetsMap.end())
+		return;
+	auto* item = speciesCurrentSecond().componentUiMap.at(component).item.get();
+	item->setPos
+	(
+		((this->size().width() - characterFrameSize.width()) / 2) + it->second.relativePos.x(),
+		((this->size().height() - characterFrameSize.height()) / 2) + it->second.relativePos.y()
+	);
+	applyAssetTransform(item, it->second);
+}
+
+// Called when a gesture starts (mouse press on an item, arrow-key nudge, restore): remembers the "before" state.
+void GraphicsDisplay::onLayoutGestureBegin(QGraphicsItem *item)
+{
+	layoutPendingValid = false;
+	ComponentType component = ComponentType::NONE;
+	if (!layoutFindComponent(item, component))
+		return;
+	auto& comp = poseCurrentSecond().componentMap.at(component);
+	auto it = comp.assetsMap.find(comp.displayedAssetKey);
+	if (it == comp.assetsMap.end())
+		return;
+
+	layoutPending = layoutCommand();
+	layoutPending.asset = &it->second;
+	layoutPending.component = component;
+	layoutPending.label = speciesCurrentSecond().componentUiMap.at(component).settings.assetStr + " / " + comp.displayedAssetKey;
+	layoutPending.posBefore = it->second.relativePos;
+	layoutPending.scaleBefore = it->second.scale;
+	layoutPendingValid = true;
+}
+
+// Called when the gesture ends (mouse release...). If something changed, it becomes one checkpoint.
+void GraphicsDisplay::onLayoutGestureEnd(QGraphicsItem *item, bool mergeable)
+{
+	Q_UNUSED(item);
+	if (!layoutPendingValid)
+		return;
+	layoutPendingValid = false;
+
+	layoutCommand cmd = layoutPending;
+	cmd.posAfter = cmd.asset->relativePos;
+	cmd.scaleAfter = cmd.asset->scale;
+	if (cmd.posAfter == cmd.posBefore && qAbs(cmd.scaleAfter - cmd.scaleBefore) < 1e-6)
+		return; // a click without changes is not a checkpoint
+
+	cmd.timeMs = QDateTime::currentMSecsSinceEpoch();
+	cmd.mergeable = mergeable;
+	layoutRedoStack.clear(); // a new edit overwrites whatever could be redone
+
+	// Several arrow-key presses in a row on the same asset count as a single checkpoint.
+	if (mergeable && !layoutUndoStack.empty())
+	{
+		auto& top = layoutUndoStack.back();
+		if (top.mergeable && top.asset == cmd.asset && cmd.timeMs - top.timeMs < 700)
+		{
+			top.posAfter = cmd.posAfter;
+			top.scaleAfter = cmd.scaleAfter;
+			top.timeMs = cmd.timeMs;
+			return;
+		}
+	}
+
+	layoutUndoStack.push_back(cmd);
+	if (layoutUndoStack.size() > 200)
+		layoutUndoStack.erase(layoutUndoStack.begin());
+}
+
+// Applies a checkpoint to the asset's data (even if that asset is not the one on screen right now).
+void GraphicsDisplay::layoutApplyCommand(const layoutCommand &cmd, bool undo)
+{
+	assetsData &asset = *cmd.asset;
+	asset.relativePos = undo ? cmd.posBefore : cmd.posAfter;
+	asset.scale = undo ? cmd.scaleBefore : cmd.scaleAfter;
+	asset.layoutDirty = true;
+
+	auto& comp = poseCurrentSecond().componentMap.at(cmd.component);
+	auto it = comp.assetsMap.find(comp.displayedAssetKey);
+	const bool visible = (it != comp.assetsMap.end() && &it->second == cmd.asset);
+	if (visible)
+	{
+		layoutPlaceItem(cmd.component);
+		layoutEditor->selectItem(static_cast<QGraphicsItem*>(speciesCurrentSecond().componentUiMap.at(cmd.component).item.get()));
+	}
+	else
+		layoutEditor->refresh();
+
+	QString message = QString(undo ? "Undone: %1" : "Redone: %1").arg(cmd.label);
+	if (!visible)
+		message += " (that asset is not in view)";
+	layoutEditor->showMessage(message);
+}
+
+void GraphicsDisplay::layoutUndo()
+{
+	if (layoutUndoStack.empty())
+	{
+		layoutEditor->showMessage("Nothing to undo");
+		return;
+	}
+	const layoutCommand cmd = layoutUndoStack.back();
+	layoutUndoStack.pop_back();
+	layoutApplyCommand(cmd, true);
+	layoutRedoStack.push_back(cmd);
+}
+
+void GraphicsDisplay::layoutRedo()
+{
+	if (layoutRedoStack.empty())
+	{
+		layoutEditor->showMessage("Nothing to redo");
+		return;
+	}
+	const layoutCommand cmd = layoutRedoStack.back();
+	layoutRedoStack.pop_back();
+	layoutApplyCommand(cmd, false);
+	layoutUndoStack.push_back(cmd);
+}
+
+bool GraphicsDisplay::layoutHasUnsaved()
+{
+	for (auto& sp : speciesMap)
+	for (auto& ge : sp.second.genderMap)
+	for (auto& po : ge.second.poseMap)
+	for (auto& co : po.second.componentMap)
+	for (auto& as : co.second.assetsMap)
+		if (as.second.layoutDirty)
+			return true;
+	return false;
+}
+
+// For parts that cannot be recolored (ColorSetType::NONE): shows the Fill image as it is,
+// with the Outline image on top. Either one may be missing (an Outline-only asset still works).
+QPixmap GraphicsDisplay::composeAssetAsIs(const assetsData &asset)
+{
+	const QPixmap fill = asset.imgFillPath.isEmpty() ? QPixmap() : QPixmap(asset.imgFillPath);
+	const QPixmap outline = asset.imgOutlinePath.isEmpty() ? QPixmap() : QPixmap(asset.imgOutlinePath);
+	if (fill.isNull())
+		return outline;
+	if (outline.isNull())
+		return fill;
+
+	QPixmap result(fill.size());
+	result.fill(Qt::transparent);
+	QPainter painter(&result);
+	painter.drawPixmap(0, 0, fill);
+	painter.drawPixmap(outline.rect(), outline);
+	painter.end();
+	return result;
+}
+
+// Throws away every unsaved position/size edit by reloading the saved values from disk.
+void GraphicsDisplay::layoutDiscardUnsaved()
+{
+	for (auto& sp : speciesMap)
+	for (auto& ge : sp.second.genderMap)
+	for (auto& po : ge.second.poseMap)
+	for (auto& co : po.second.componentMap)
+	for (auto& as : co.second.assetsMap)
+	{
+		assetsData& asset = as.second;
+		if (!asset.layoutDirty)
+			continue;
+		const QString anyImage = !asset.imgFillPath.isEmpty() ? asset.imgFillPath : asset.imgOutlinePath;
+		if (!anyImage.isEmpty())
+		{
+			const QString dir = QFileInfo(anyImage).absolutePath();
+			asset.relativePos = getRelativePos(dir + "/pos.zen2dpos");
+			asset.scale = readAssetScale(dir);
+		}
+		asset.layoutDirty = false;
+	}
+
+	// The history points to states that no longer exist.
+	layoutUndoStack.clear();
+	layoutRedoStack.clear();
+	layoutPendingValid = false;
+
+	for (auto& component : poseCurrentSecond().componentMap)
+		layoutPlaceItem(component.first);
+	if (layoutEditor)
+		layoutEditor->refresh();
+}
+
+// Asks what to do with unsaved position/size edits. Returns false if the user cancels.
+bool GraphicsDisplay::layoutConfirmLeave()
+{
+	if (!layoutHasUnsaved())
+		return true;
+
+	const QMessageBox::StandardButton ret
+		= QMessageBox::warning(this->parentWidget() ? this->parentWidget() : this, tr("Zen Character Creator 2D"),
+			tr("You have position/size changes that have not been saved.\nDo you want to save them?"),
+			QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+
+	switch (ret)
+	{
+	case QMessageBox::Save:
+		saveLayoutEdits();
+		if (layoutHasUnsaved()) // some file could not be written
+		{
+			QMessageBox::critical(this->parentWidget() ? this->parentWidget() : this, tr("Zen Character Creator 2D"),
+				tr("Some position/size files could not be written. Your changes are still unsaved."));
+			return false;
+		}
+		return true;
+	case QMessageBox::Discard:
+		layoutDiscardUnsaved();
+		return true;
+	default:
+		return false;
+	}
+}
+
 void GraphicsDisplay::updatePartInScene(const componentUiData &componentUi, const assetsData &asset)
 {
 	auto setNewPixmapAndPos = [&](const QPixmap &newPix) {
@@ -1272,6 +1670,7 @@ void GraphicsDisplay::updatePartInScene(const componentUiData &componentUi, cons
 			((this->size().width() - characterFrameSize.width()) / 2) + asset.relativePos.x(),
 			((this->size().height() - characterFrameSize.height()) / 2) + asset.relativePos.y()
 		);
+		applyAssetTransform(componentUi.item.get(), asset);
 	};
 
 	auto updateAnimationFrames = [&](const PaintType &paintType) {
@@ -2240,10 +2639,9 @@ componentData& GraphicsDisplay::componentCurrentSecond()
 
 assetsData& GraphicsDisplay::assetCurrentSecond()
 {
-	return speciesMap.at(speciesCurrent).genderMap.at(genderCurrent).poseMap.at(poseCurrent)
-		.componentMap.at(componentCurrent).assetsMap.at
-		(
-			speciesMap.at(speciesCurrent).genderMap.at(genderCurrent).poseMap.at(poseCurrent)
-			.componentMap.at(componentCurrent).displayedAssetKey
-		);
+	auto& comp = componentCurrentSecond();
+	auto it = comp.assetsMap.find(comp.displayedAssetKey);
+	if (it == comp.assetsMap.end())
+		it = comp.assetsMap.begin(); // last resort: the first asset
+	return it->second;
 }

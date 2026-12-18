@@ -14,6 +14,7 @@ This file is part of Zen Character Creator 2D.
 
 #pragma once
 #include "theme.h"
+#include "LayoutEditor.h"
 #include <QGraphicsView>
 #include <QGraphicsScene>
 #include <QGridLayout>
@@ -69,6 +70,7 @@ class GraphicsDisplay : public QGraphicsView
 public:
 	GraphicsDisplay(QWidget *parent = nullptr, int width = 800, int height = 600);
 	bool fileSaveModifCheck();
+	bool layoutConfirmLeave(); // Unsaved position/size edits: asks Save / Discard / Cancel. True = OK to continue.
 	//std::unique_ptr<QShortcut> fullscreenShortcutExit = std::make_unique<QShortcut>(QKeySequence(tr("ESC", "Exit Fullscreen")), this);
 	//std::unique_ptr<QPushButton> fullscreenBtn = std::make_unique<QPushButton>(this);
 
@@ -213,6 +215,8 @@ private:
 	const QPixmap imgError = QPixmap(":/ZenCharacterCreator2D/Resources/error.png");
 	const QString imgErrorPath = ":/ZenCharacterCreator2D/Resources/error.png";
 
+	LayoutEditor* layoutEditor = nullptr; // Owned by Qt (child of this view). F2 toggles edit mode.
+
 	// private functions:
 	QString extractSubstringInbetweenQt(const QString strBegin, const QString strEnd, const QString &strExtractFrom);
 	QString extractSubstringInbetweenRevFind(const QString strBegin, const QString strEnd, const QString &strExtractFrom);
@@ -253,4 +257,37 @@ private:
 	componentUiData& componentUiCurrentSecond();
 	componentData& componentCurrentSecond();
 	assetsData& assetCurrentSecond();
+	void setupLayoutEditor();
+	void applyAssetTransform(QGraphicsItem *item, const assetsData &asset);
+	void onLayoutItemEdited(QGraphicsItem *edited);
+	void saveLayoutEdits();
+
+	// Undo/redo of position/size edits. Every mouse hold (drag and/or wheel-scale) is one checkpoint.
+	// Redo is only possible until a new edit is made (a new edit clears the redo stack).
+	struct layoutCommand
+	{
+		assetsData *asset = nullptr; // Pointer stays valid: assetsMap is never modified after startup.
+		ComponentType component = ComponentType::NONE;
+		QString label;
+		QPoint posBefore;
+		QPoint posAfter;
+		qreal scaleBefore = 1.0;
+		qreal scaleAfter = 1.0;
+		qint64 timeMs = 0;
+		bool mergeable = false;
+	};
+	std::vector<layoutCommand> layoutUndoStack;
+	std::vector<layoutCommand> layoutRedoStack;
+	layoutCommand layoutPending; // State at the start of the gesture in progress.
+	bool layoutPendingValid = false;
+	bool layoutFindComponent(QGraphicsItem *item, ComponentType &out);
+	void layoutPlaceItem(ComponentType component);
+	void layoutApplyCommand(const layoutCommand &cmd, bool undo);
+	void onLayoutGestureBegin(QGraphicsItem *item);
+	void onLayoutGestureEnd(QGraphicsItem *item, bool mergeable);
+	void layoutUndo();
+	void layoutRedo();
+	bool layoutHasUnsaved();
+	void layoutDiscardUnsaved();
+	QPixmap composeAssetAsIs(const assetsData &asset);
 };

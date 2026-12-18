@@ -93,6 +93,7 @@
   <ItemGroup>
     <ClCompile Include="CharacterCreator2d.cpp" />
     <ClCompile Include="GraphicsDisplay.cpp" />
+    <ClCompile Include="LayoutEditor.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="PixmapItemAnimatable.cpp" />
   </ItemGroup>
@@ -112,6 +113,7 @@
     <QtMoc Include="PixmapItemAnimatable.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="theme.h" />
+    <ClInclude Include="LayoutEditor.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Resource.rc" />

@@ -75,7 +75,9 @@ struct assetsData
 	const QString imgThumbnailPath; // The thumbnail for showing the asset in the swap UI.
 	const QColor colorDefault; // We revert to this when "resetting" with, for example, "new character."
 	QColor colorAltered; // Color changes are stored here and applied to the scene on part swap.
-	const QPoint relativePos; // Where asset should go in the scene, relative to the character frame size.
+	QPoint relativePos; // Where asset should go in the scene, relative to the character frame size. (Not const: LayoutEditor edits it.)
+	qreal scale = 1.0; // Relative size of the asset (1.0 = original). Edited with LayoutEditor, stored in scale.zen2dscale.
+	bool layoutDirty = false; // Position/size edited with LayoutEditor and not yet saved to disk.
 	std::unique_ptr<QPushButton> btnSwapAsset = std::make_unique<QPushButton>(nullptr);
 	QString btnSwapAssetStyle;
 	QString btnSwapAssetChosenStyle;
