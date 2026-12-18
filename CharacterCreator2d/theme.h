@@ -184,7 +184,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ComponentType::BODY,
 	componentDataSettings
 	{
-		1, // Display order in scene (higher numbers overlap lower numbers)
+		2, // Display order in scene (higher numbers overlap lower numbers)
 		"Body",
 		"#764c39",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -217,7 +217,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ComponentType::EYES,
 	componentDataSettings
 	{
-		2, // Display order in scene (higher numbers overlap lower numbers)
+		9, // Display order in scene (higher numbers overlap lower numbers)
 		"Eyes",
 		"#aaaa7f",
 		ColorSetType::NONE,
@@ -316,7 +316,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ComponentType::HEAD,
 	componentDataSettings
 	{
-		5, // Display order in scene (higher numbers overlap lower numbers)
+		11, // Display order in scene (higher numbers overlap lower numbers)
 		"Head",
 		"#FFFFFF",
 		ColorSetType::NONE,
@@ -346,7 +346,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ComponentType::NECK,
 	componentDataSettings
 	{
-		9, // Display order in scene (higher numbers overlap lower numbers)
+		7, // Display order in scene (higher numbers overlap lower numbers)
 		"Neck",
 		"#b5b5b5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -379,7 +379,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ComponentType::BOTTOM,
 	componentDataSettings
 	{
-		7, // Display order in scene (higher numbers overlap lower numbers)
+		1, // Display order in scene (higher numbers overlap lower numbers)
 		"Bottom",
 		"#B5B5B5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -412,7 +412,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ ComponentType::JACKET,
 	componentDataSettings
 	{
-		10, // Display order in scene (higher numbers overlap lower numbers)
+		6, // Display order in scene (higher numbers overlap lower numbers)
 		"Jacket",
 		"#B5B5B5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -445,7 +445,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ComponentType::CHEST,
 	componentDataSettings
 	{
-		8, // Display order in scene (higher numbers overlap lower numbers)
+		5, // Display order in scene (higher numbers overlap lower numbers)
 		"Chest",
 		"#B5B5B5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -478,7 +478,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ComponentType::FEET,
 	componentDataSettings
 	{
-		11, // Display order in scene (higher numbers overlap lower numbers)
+		12, // Display order in scene (higher numbers overlap lower numbers)
 		"Feet",
 		"#000000",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -511,7 +511,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ComponentType::MASK,
 	componentDataSettings
 	{
-		12, // Display order in scene (higher numbers overlap lower numbers)
+		10, // Display order in scene (higher numbers overlap lower numbers)
 		"Mask",
 		"#B5B5B5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -544,7 +544,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForHuman =
 	{ComponentType::HAIR,
 	componentDataSettings
 	{
-		13, // Display order in scene (higher numbers overlap lower numbers)
+		8, // Display order in scene (higher numbers overlap lower numbers)
 		"Hair",
 		"#000000",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -581,7 +581,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ComponentType::BODY,
 	componentDataSettings
 	{
-		1, // Display order in scene (higher numbers overlap lower numbers)
+		2, // Display order in scene (higher numbers overlap lower numbers)
 		"Body",
 		"#764c39",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -616,7 +616,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ComponentType::EYES,
 	componentDataSettings
 	{
-		2, // Display order in scene (higher numbers overlap lower numbers)
+		9, // Display order in scene (higher numbers overlap lower numbers)
 		"Eyes",
 		"#aaaa7f",
 		ColorSetType::NONE,
@@ -715,7 +715,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ ComponentType::EARS,
 	componentDataSettings
 	{
-		1, // Display order in scene (higher numbers overlap lower numbers)
+		2, // Display order in scene (higher numbers overlap lower numbers)
 		"Ears",
 		"#FFFFFF",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -746,7 +746,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ComponentType::HEAD,
 	componentDataSettings
 	{
-		5, // Display order in scene (higher numbers overlap lower numbers)
+		11, // Display order in scene (higher numbers overlap lower numbers)
 		"Head",
 		"#FFFFFF",
 		ColorSetType::NONE,
@@ -776,7 +776,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ComponentType::NECK,
 	componentDataSettings
 	{
-		9, // Display order in scene (higher numbers overlap lower numbers)
+		7, // Display order in scene (higher numbers overlap lower numbers)
 		"Neck",
 		"#b5b5b5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -809,7 +809,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ComponentType::BOTTOM,
 	componentDataSettings
 	{
-		7, // Display order in scene (higher numbers overlap lower numbers)
+		1, // Display order in scene (higher numbers overlap lower numbers)
 		"Bottom",
 		"#B5B5B5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -842,7 +842,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ ComponentType::JACKET,
 	componentDataSettings
 	{
-		10, // Display order in scene (higher numbers overlap lower numbers)
+		6, // Display order in scene (higher numbers overlap lower numbers)
 		"Jacket",
 		"#B5B5B5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -875,7 +875,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ComponentType::CHEST,
 	componentDataSettings
 	{
-		8, // Display order in scene (higher numbers overlap lower numbers)
+		5, // Display order in scene (higher numbers overlap lower numbers)
 		"Chest",
 		"#B5B5B5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -908,7 +908,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ComponentType::FEET,
 	componentDataSettings
 	{
-		11, // Display order in scene (higher numbers overlap lower numbers)
+		12, // Display order in scene (higher numbers overlap lower numbers)
 		"Feet",
 		"#000000",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -941,7 +941,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ComponentType::MASK,
 	componentDataSettings
 	{
-		12, // Display order in scene (higher numbers overlap lower numbers)
+		10, // Display order in scene (higher numbers overlap lower numbers)
 		"Mask",
 		"#B5B5B5",
 		ColorSetType::FILL_WITH_OUTLINE,
@@ -974,7 +974,7 @@ const std::map<ComponentType, componentDataSettings> componentTypeMapForElf =
 	{ComponentType::HAIR,
 	componentDataSettings
 	{
-		13, // Display order in scene (higher numbers overlap lower numbers)
+		8, // Display order in scene (higher numbers overlap lower numbers)
 		"Hair",
 		"#000000",
 		ColorSetType::FILL_WITH_OUTLINE,
