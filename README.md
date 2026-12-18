@@ -6,6 +6,8 @@ This fork keeps everything the original does and adds **canvas navigation (zoom 
 
 > This is an unofficial fork. It is not affiliated with or endorsed by the original author. See [Modifications](#modifications-to-the-original-project) for exactly what was changed.
 
+Visit the page 'Releases' to download a ready to use executable of the creator.
+
 ## What's new in this fork
 
 - **Canvas navigation, always available:** zoom with the mouse wheel, pan with the arrow keys / WASD, the middle mouse button or Space + drag, and return to the default view with `0`.
